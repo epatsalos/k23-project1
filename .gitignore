@@ -1,0 +1,31 @@
+# C/C++ Build Artifacts & Executables
+
+*.o
+*.a
+*.so
+*.dylib
+
+# compilation folder (CMake & Make)
+build/
+
+# final executable
+search-hp
+
+# Datasets & Experimental Outputs
+# exclude input data
+hpatches/
+mirflickr/
+data/*
+!data/.gitkeep
+
+# exclude output experimental files 
+*.txt
+!split.txt
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
