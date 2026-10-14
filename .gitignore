@@ -21,6 +21,7 @@ data/*
 # exclude output experimental files 
 *.txt
 !split.txt
+!CMakeLists.txt
 
 # Editors
 .vscode/
