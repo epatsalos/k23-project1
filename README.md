@@ -3,7 +3,24 @@
 ## Description
 Content-Based Image Retrieval system using SIFT descriptors, Visual Vocabulary (k-means), and Exact/Approximate Search methods (LSH, Hypercube, IVFFlat, IVFPQ).
 
+
+## Modules Implemented So Far
+- **`Config`**: Command-line argument parser for dataset paths, execution flags, and method-specific hyperparameters.
+- **`SplitReader`**: Parser for `split.txt`, categorizing HPatches sequences into `train` (70), `validation` (23), and `test` (23) sets.
+- **`SIFTExtractor`**: Interface using OpenCV (`cv::SIFT`) for image I/O and SIFT descriptor extraction.
+- **`VocabularyManager`**: 
+  * Random sampling of up to `S` SIFT descriptors per training image.
+  * Custom **k-means++** initialization algorithm.
+  * Custom **Lloyd's algorithm** implementation for $k$-means clustering to form $K$ visual words $c_1, \dots, c_K \in \mathbb{R}^{128}$.
+  * Image vector quantization ($x_I \in \mathbb{R}^K$) using visual word frequency histograms.
+
+## Design & Architecture Choices
+- **OpenCV**: OpenCV (`cv::Mat`) is restricted to `SIFTExtractor`. Extracted descriptors are converted to `std::vector<std::vector<float>>` to have no dependency on external matrix headers in core algorithms.
+- **Custom Algorithms**: All clustering (k-means++, Lloyd's), distance metrics, and histograms are implemented from scratch without using OpenCV helper functions.
+- **Reproducibility**: Pseudorandom sampling uses `std::mt19937` with configurable seeding (`-seed`) for deterministic experimental execution.
+- **Efficiency**: Uses squared Euclidean distances to avoid `std::sqrt` calls during k-means assignment loops, compiled with `-O3` optimizations.
+
 ## Build Instructions
 ```bash
-cmake -S . -B build
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j

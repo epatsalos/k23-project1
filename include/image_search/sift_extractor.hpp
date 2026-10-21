@@ -4,6 +4,8 @@
 namespace image_search {
     class SIFTExtractor {
     public:
-        cv::Mat extract(const cv::Mat& image);
+    SIFTExtractor(); // constructor
+        // reads image, extracts SIFT and returns std::vector<std::vector<float>>
+        std::vector<std::vector<float>> extract(const std::string& image_path) const;
     };
 }
