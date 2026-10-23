@@ -13,6 +13,8 @@ Content-Based Image Retrieval system using SIFT descriptors, Visual Vocabulary (
   * Custom **k-means++** initialization algorithm.
   * Custom **Lloyd's algorithm** implementation for $k$-means clustering to form $K$ visual words $c_1, \dots, c_K \in \mathbb{R}^{128}$.
   * Image vector quantization ($x_I \in \mathbb{R}^K$) using visual word frequency histograms.
+- **`DatasetVectorizer`**: Construction of vector database ($x_I \in \mathbb{R}^K$) for HPatches evaluation splits and MIRFlickr distractors.
+- **`ExactSearch`**: Brute-force Exact k-NN search using Euclidean distance as the baseline.
 
 ## Design & Architecture Choices
 - **OpenCV**: OpenCV (`cv::Mat`) is restricted to `SIFTExtractor`. Extracted descriptors are converted to `std::vector<std::vector<float>>` to have no dependency on external matrix headers in core algorithms.
@@ -24,3 +26,9 @@ Content-Based Image Retrieval system using SIFT descriptors, Visual Vocabulary (
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
+```
+
+## Usage Example Instructions
+```bash
+./build/search-hp -hp hpatches -mir mirflickr -split split.txt -vocab 256 -S 500 -D 10000 -set validation -o output.txt -seed 1
+```

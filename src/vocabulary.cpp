@@ -1,9 +1,12 @@
 #include "image_search/vocabulary.hpp"
+#include "image_search/sift_extractor.hpp"
 #include <iostream>
 #include <random>
 #include <limits>
 #include <cmath>
 #include <algorithm>
+#include <omp.h>
+
 
 using namespace std;
 
@@ -23,56 +26,58 @@ float VocabularyManager::euclidean_distance_sq(const vector<float>& a, const vec
 
 void VocabularyManager::train(const Config& cfg, const DatasetSplit& split) {
     K_ = cfg.vocab_size;
-    cout<<"Extracting SIFT descriptors for training vocabulary (K="<<K_<<", S="<<cfg.S<<")..."<<endl;
+    cout<<"Extracting SIFT descriptors for training vocabulary (K="<<K_<<", S="<<cfg.S<<") using OpenMP..."<<endl;
 
-    auto sift = cv::SIFT::create();
     vector<vector<float>> sampled_descriptors;
 
-    // pseudorandom number generator
-    mt19937 rng(cfg.seed);
-
     /* 
-     iteration of all sequences of the train set
+     parallel iteration (with OpenMP) of all sequences of the train set
      to extract the characteristics-keypoints of each image,
      choose up to S descriptors for each image and
      convert them to std::vector<float> for the k-means
-     
     */
-    for (const auto& seq : split.train_sequences) {
-        for (int img_idx = 1; img_idx <= 6; img_idx++) {
-            string img_path = cfg.hp_path + "/" + seq + "/" + to_string(img_idx) + ".ppm";
-            cv::Mat gray = cv::imread(img_path, cv::IMREAD_GRAYSCALE); // read image and make it grayscale
-            
-            if (gray.empty()) continue; // if not found or not read
+    #pragma omp parallel
+    {
+        SIFTExtractor extractor;
+        vector<vector<float>> thread_sampled;
 
-            vector<cv::KeyPoint> keypoints;
-            cv::Mat descriptors;    // matrix N x 128 (N is number of keypoints found)
-            sift->detectAndCompute(gray, cv::noArray(), keypoints, descriptors);
+        // pseudorandom number generator with seed per thread
+        mt19937 rng(cfg.seed + omp_get_thread_num());
 
-            if (descriptors.empty()) continue;  // if an image doesn't make descriptors
+        #pragma omp for schedule(dynamic)
+        for (size_t seq_idx=0; seq_idx < split.train_sequences.size(); seq_idx++) {
+            const auto& seq = split.train_sequences[seq_idx];
+            for (int img_idx=1; img_idx<=6; img_idx++) {
+                string img_path = cfg.hp_path + "/" + seq + "/" + to_string(img_idx) + ".ppm";
+                
+                auto descriptors_vec = extractor.extract(img_path); // read image grayscale and extract SIFT descriptors
+                if (descriptors_vec.empty()) continue; // if empty or not found
 
-            // choose S random descriptors
-            int num_desc = descriptors.rows;
-            vector<int> indices(num_desc);
-            for (int i = 0; i < num_desc; i++) 
-                indices[i]=i;
-            
-            // shuffle descriptors with mnt19937 rng
-            shuffle(indices.begin(), indices.end(), rng);
+                // choose S random descriptors
+                int num_desc = descriptors_vec.size();
+                vector<int> indices(num_desc);
+                for (int i = 0; i < num_desc; i++) 
+                    indices[i] = i;
+                
+                // shuffle descriptors with mnt19937 rng
+                shuffle(indices.begin(), indices.end(), rng);
 
-            int take = min(num_desc, cfg.S);    // use S descriptors, use num_desc if found less
-            for (int i = 0; i<take; i++) {
-                int row = indices[i];
-                vector<float> desc_vec(128);
-                for (int c = 0; c < 128; ++c) {
-                    desc_vec[c] = descriptors.at<float>(row, c);
+                int take = min(num_desc, cfg.S);    // use S descriptors, use num_desc if found less
+                for (int i=0; i < take; i++) {
+                    thread_sampled.push_back(move(descriptors_vec[indices[i]]));
                 }
-                sampled_descriptors.push_back(move(desc_vec));
             }
+        }
+
+        #pragma omp critical
+        {
+            sampled_descriptors.insert(sampled_descriptors.end(), 
+                                     make_move_iterator(thread_sampled.begin()), 
+                                     make_move_iterator(thread_sampled.end()));
         }
     }
 
-    cout << "Total sampled SIFT descriptors for training: " << sampled_descriptors.size() << endl;
+    cout<<"Total sampled SIFT descriptors for training: "<<sampled_descriptors.size()<<endl;
 
     run_custom_kmeans(sampled_descriptors, K_);
 }
