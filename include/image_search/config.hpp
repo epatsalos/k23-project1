@@ -26,6 +26,7 @@ struct Config {
     int S = 500;           // max SIFT descriptors per train image
     int D = 1000;          // number of MIRFlickr images
     int seed = 1;          // seed for pseudonumber generator
+    bool use_cache = false;
 
     // chosen search method
     SearchMethod method = SearchMethod::NONE;

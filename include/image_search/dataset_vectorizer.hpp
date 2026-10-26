@@ -17,6 +17,10 @@ struct ImageEntry {
 struct VectorDatabase {
     std::vector<ImageEntry> database_images; // all database and distractor images
     std::vector<ImageEntry> query_images;    // all evaluation query images
+
+    // boolean I/O for fast caching
+    bool save_to_cache(const std::string& cache_path) const;
+    bool load_from_cache(const std::string& cache_path);
 };
 
 class DatasetVectorizer {

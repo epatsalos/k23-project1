@@ -32,6 +32,8 @@ Config Config::parse_args(int argc, char* argv[]) {
             cfg.output_file = argv[++i];
         } else if (arg == "-seed" && i+1 < argc) {
             cfg.seed = atoi(argv[++i]);
+        } else if (arg == "-cache") {
+            cfg.use_cache = true;
         }
         // search method
         else if (arg == "-exact") {
@@ -94,6 +96,7 @@ void Config::print() const {
     cout << "Max SIFT (S): " << S << endl;
     cout << "MIRFlickr Images (D): " << D << endl;
     cout << "Seed: " << seed << endl;
+    cout << "Cache Enabled: " << (use_cache ? "YES" : "NO") << endl;
     cout << "---------------------" << endl;
 }
 
