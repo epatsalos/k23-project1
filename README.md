@@ -16,6 +16,7 @@ Content-Based Image Retrieval system using SIFT descriptors, Visual Vocabulary (
 - **`DatasetVectorizer`**: Construction of vector database ($x_I \in \mathbb{R}^K$) for HPatches evaluation splits and MIRFlickr distractors.
 - **`ExactSearch`**: Brute-force Exact k-NN search using Euclidean distance as the baseline.
 - **`LSHSearch`**: Locality-Sensitive Hashing (LSH) for $L_2$ Euclidean distance using $L$ hash tables, $k$ projections $h_i(x) = \lfloor (a_i \cdot x + b_i) / w \rfloor$
+- **`HypercubeSearch`**: Random Projection Hypercube mapping vectors to $\{0,1\}^{d'}$ vertices using  $f_i(h_i) \in \{0, 1\}$ bit maps, Hamming-distance vertex traversal, candidate thresholds $M$, max probe limits (`probes`), and Top-$N$ partial sorting.
 
 ## Design & Architecture Choices
 - **OpenCV**: OpenCV (`cv::Mat`) is restricted to `SIFTExtractor`. Extracted descriptors are converted to `std::vector<std::vector<float>>` to have no dependency on external matrix headers in core algorithms.
@@ -32,6 +33,15 @@ cmake --build build -j
 ```
 
 ## Usage Example Instructions
+Exact Search
 ```bash
 ./build/search-hp -hp hpatches -mir mirflickr -split split.txt -vocab 256 -S 500 -D 10000 -set validation -o output.txt -seed 1
+```
+LSH
+```bash
+./build/search-hp -hp hpatches -mir mirflickr -split split.txt -vocab 16 -S 50 -D 100 -set validation -o output.txt -seed 1 -cache -lsh -k 4 -L 5 -w 1.0
+```
+Hypercube
+```bash
+./build/search-hp -hp hpatches -mir mirflickr -split split.txt -vocab 16 -S 50 -D 100 -set validation -o output.txt -seed 1 -cache -hypercube -kproj 14 -w 1.0 -M 1000 -probes 50
 ```

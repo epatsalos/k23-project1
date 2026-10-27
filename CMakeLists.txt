@@ -23,6 +23,7 @@ add_executable(search-hp
     src/dataset_vectorizer.cpp
     src/exact_search.cpp
     src/lsh_search.cpp
+    src/hypercube_search.cpp
 )
 
 target_link_libraries(search-hp

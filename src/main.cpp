@@ -8,6 +8,7 @@
 #include "image_search/dataset_vectorizer.hpp"
 #include "image_search/exact_search.hpp"
 #include "image_search/lsh_search.hpp"
+#include "image_search/hypercube_search.hpp"
 
 using namespace std;
 namespace fs=std::filesystem;
@@ -87,7 +88,25 @@ int main(int argc, char* argv[]) {
         auto end_time = chrono::high_resolution_clock::now();
 
         total_ms = chrono::duration<double, milli>(end_time - start_time).count();
-    }
+    } else if (cfg.method == image_search::SearchMethod::HYPERCUBE) {
+    cout << "Building Hypercube Index (kproj=" << cfg.hypercube_kproj 
+         << ", w=" << cfg.hypercube_w << ", M=" << cfg.hypercube_M 
+         << ", probes=" << cfg.hypercube_probes << ")..." << endl;
+
+    int vector_dim = cfg.vocab_size;
+    image_search::HypercubeSearch cube(
+        cfg.hypercube_kproj, cfg.hypercube_w, cfg.hypercube_M, 
+        cfg.hypercube_probes, vector_dim, cfg.seed
+    );
+    cube.build_index(db.database_images);
+
+    cout << "Running Hypercube Search for all queries..." << endl;
+    auto start_time = chrono::high_resolution_clock::now();
+    search_results = cube.search_all(db, 10);
+    auto end_time = chrono::high_resolution_clock::now();
+
+    total_ms = chrono::duration<double, milli>(end_time - start_time).count();
+}
 
     // evaluate mAP@10 and save formatted output
     double avg_query_ms = db.query_images.empty() ? 0.0 : total_ms / db.query_images.size();
