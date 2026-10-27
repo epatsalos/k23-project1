@@ -22,6 +22,7 @@ add_executable(search-hp
     src/vocabulary.cpp
     src/dataset_vectorizer.cpp
     src/exact_search.cpp
+    src/lsh_search.cpp
 )
 
 target_link_libraries(search-hp
