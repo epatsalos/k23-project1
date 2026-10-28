@@ -9,6 +9,7 @@
 #include "image_search/exact_search.hpp"
 #include "image_search/lsh_search.hpp"
 #include "image_search/hypercube_search.hpp"
+#include "image_search/ivfflat_search.hpp"
 
 using namespace std;
 namespace fs=std::filesystem;
@@ -103,6 +104,23 @@ int main(int argc, char* argv[]) {
     cout << "Running Hypercube Search for all queries..." << endl;
     auto start_time = chrono::high_resolution_clock::now();
     search_results = cube.search_all(db, 10);
+    auto end_time = chrono::high_resolution_clock::now();
+
+    total_ms = chrono::duration<double, milli>(end_time - start_time).count();
+    
+} else if (cfg.method == image_search::SearchMethod::IVFFLAT) {
+    cout << "Building IVFFlat Index (kclusters=" << cfg.ivfflat_kclusters 
+         << ", nprobe=" << cfg.ivfflat_nprobe << ")..." << endl;
+
+    int vector_dim = cfg.vocab_size;
+    image_search::IVFFlatSearch ivfflat(
+        cfg.ivfflat_kclusters, cfg.ivfflat_nprobe, vector_dim, cfg.seed
+    );
+    ivfflat.build_index(db.database_images);
+
+    cout << "Running IVFFlat Search for all queries..." << endl;
+    auto start_time = chrono::high_resolution_clock::now();
+    search_results = ivfflat.search_all(db, 10);
     auto end_time = chrono::high_resolution_clock::now();
 
     total_ms = chrono::duration<double, milli>(end_time - start_time).count();

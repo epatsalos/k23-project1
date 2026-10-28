@@ -17,6 +17,7 @@ Content-Based Image Retrieval system using SIFT descriptors, Visual Vocabulary (
 - **`ExactSearch`**: Brute-force Exact k-NN search using Euclidean distance as the baseline.
 - **`LSHSearch`**: Locality-Sensitive Hashing (LSH) for $L_2$ Euclidean distance using $L$ hash tables, $k$ projections $h_i(x) = \lfloor (a_i \cdot x + b_i) / w \rfloor$
 - **`HypercubeSearch`**: Random Projection Hypercube mapping vectors to $\{0,1\}^{d'}$ vertices using  $f_i(h_i) \in \{0, 1\}$ bit maps, Hamming-distance vertex traversal, candidate thresholds $M$, max probe limits (`probes`), and Top-$N$ partial sorting.
+- **`IVFFlatSearch`**: Inverted File Index dividing space into coarse Voronoi clusters (k-means++ and Lloyd's), storing vectors in inverted lists, querying `nprobe` closest clusters, and evaluating candidate distances.
 
 ## Design & Architecture Choices
 - **OpenCV**: OpenCV (`cv::Mat`) is restricted to `SIFTExtractor`. Extracted descriptors are converted to `std::vector<std::vector<float>>` to have no dependency on external matrix headers in core algorithms.
