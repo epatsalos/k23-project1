@@ -18,6 +18,7 @@ Content-Based Image Retrieval system using SIFT descriptors, Visual Vocabulary (
 - **`LSHSearch`**: Locality-Sensitive Hashing (LSH) for $L_2$ Euclidean distance using $L$ hash tables, $k$ projections $h_i(x) = \lfloor (a_i \cdot x + b_i) / w \rfloor$
 - **`HypercubeSearch`**: Random Projection Hypercube mapping vectors to $\{0,1\}^{d'}$ vertices using  $f_i(h_i) \in \{0, 1\}$ bit maps, Hamming-distance vertex traversal, candidate thresholds $M$, max probe limits (`probes`), and Top-$N$ partial sorting.
 - **`IVFFlatSearch`**: Inverted File Index dividing space into coarse Voronoi clusters (k-means++ and Lloyd's), storing vectors in inverted lists, querying `nprobe` closest clusters, and evaluating candidate distances.
+- **`IVFPQSearch`**: Combining coarse clustering ($\sqrt{N}$ sample) with Product Quantization on residual vectors. Sub-divides space into M sub-vectors, quantizes sub-spaces using $2^{\text{nbits}}$ centroids (1-byte codes), and evaluates distances using fast Asymmetric Distance Computation (ADC) with Look-Up Tables (LUT).
 
 ## Design & Architecture Choices
 - **OpenCV**: OpenCV (`cv::Mat`) is restricted to `SIFTExtractor`. Extracted descriptors are converted to `std::vector<std::vector<float>>` to have no dependency on external matrix headers in core algorithms.
@@ -45,4 +46,12 @@ LSH
 Hypercube
 ```bash
 ./build/search-hp -hp hpatches -mir mirflickr -split split.txt -vocab 16 -S 50 -D 100 -set validation -o output.txt -seed 1 -cache -hypercube -kproj 14 -w 1.0 -M 1000 -probes 50
+```
+IVFFlat
+```bash
+./build/search-hp -hp hpatches -mir mirflickr -split split.txt -vocab 16 -S 50 -D 100 -set validation -o output.txt -seed 1 -cache -ivfflat -kclusters 5 -nprobe 2
+```
+IVFPQ
+```bash
+./build/search-hp -hp hpatches -mir mirflickr -split split.txt -vocab 16 -S 50 -D 100 -set validation -o output.txt -seed 1 -cache -ivfpq -kclusters 5 -nprobe 2 -M 4 -nbits 8
 ```

@@ -10,6 +10,8 @@
 #include "image_search/lsh_search.hpp"
 #include "image_search/hypercube_search.hpp"
 #include "image_search/ivfflat_search.hpp"
+#include "image_search/ivfpq_search.hpp"
+
 
 using namespace std;
 namespace fs=std::filesystem;
@@ -108,7 +110,7 @@ int main(int argc, char* argv[]) {
 
     total_ms = chrono::duration<double, milli>(end_time - start_time).count();
     
-} else if (cfg.method == image_search::SearchMethod::IVFFLAT) {
+    } else if (cfg.method == image_search::SearchMethod::IVFFLAT) {
     cout << "Building IVFFlat Index (kclusters=" << cfg.ivfflat_kclusters 
          << ", nprobe=" << cfg.ivfflat_nprobe << ")..." << endl;
 
@@ -121,6 +123,27 @@ int main(int argc, char* argv[]) {
     cout << "Running IVFFlat Search for all queries..." << endl;
     auto start_time = chrono::high_resolution_clock::now();
     search_results = ivfflat.search_all(db, 10);
+    auto end_time = chrono::high_resolution_clock::now();
+
+    total_ms = chrono::duration<double, milli>(end_time - start_time).count();
+
+    } else if (cfg.method == image_search::SearchMethod::IVFPQ) {
+    int k_sub = 1 << cfg.ivfpq_nbits; // 2^nbits (π.χ. 2^8 = 256)
+
+    cout << "Building IVFPQ Index (kclusters=" << cfg.ivfpq_kclusters 
+         << ", nprobe=" << cfg.ivfpq_nprobe << ", M=" << cfg.ivfpq_M 
+         << ", nbits=" << cfg.ivfpq_nbits << " -> k_sub=" << k_sub << ")..." << endl;
+
+    int vector_dim = cfg.vocab_size;
+    image_search::IVFPQSearch ivfpq(
+        cfg.ivfpq_kclusters, cfg.ivfpq_nprobe, cfg.ivfpq_M, 
+        k_sub, vector_dim, cfg.seed
+    );
+    ivfpq.build_index(db.database_images);
+
+    cout << "Running IVFPQ Search for all queries..." << endl;
+    auto start_time = chrono::high_resolution_clock::now();
+    search_results = ivfpq.search_all(db, 10);
     auto end_time = chrono::high_resolution_clock::now();
 
     total_ms = chrono::duration<double, milli>(end_time - start_time).count();

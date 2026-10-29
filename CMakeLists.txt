@@ -25,6 +25,7 @@ add_executable(search-hp
     src/lsh_search.cpp
     src/hypercube_search.cpp
     src/ivfflat_search.cpp
+    src/ivfpq_search.cpp
 )
 
 target_link_libraries(search-hp
