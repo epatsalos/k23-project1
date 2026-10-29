@@ -41,6 +41,18 @@ public:
         double query_time_ms
     );
 
+    static void print_detailed_metrics(
+        const VectorDatabase& db,
+        const std::vector<std::vector<SearchResult>>& ground_truth,
+        const std::vector<std::vector<SearchResult>>& approx_results
+    );
+
+    static float compute_recall_at_N(
+        const std::vector<std::vector<SearchResult>>& ground_truth,
+        const std::vector<std::vector<SearchResult>>& approx_results,
+        size_t N
+    );
+
 private:
     static float euclidean_distance_sq(const std::vector<float>& a, const std::vector<float>& b);
     static std::string extract_sequence_name(const std::string& image_id);

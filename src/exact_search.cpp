@@ -3,6 +3,7 @@
 #include <cmath>
 #include <limits>
 #include <fstream>
+#include <unordered_set>
 
 using namespace std;
 
@@ -121,4 +122,83 @@ void ExactSearch::write_output_file(
     out<<"Average Query Time (ms): " <<query_time_ms<<"\n";
 }
 
+// calculate Recall@N comparing approx_results and ground_truth_results
+float ExactSearch::compute_recall_at_N(
+    const vector<vector<SearchResult>>& ground_truth,
+    const vector<vector<SearchResult>>& approx_results,
+    size_t N) 
+{
+    if (ground_truth.empty() || approx_results.empty()) return 0.0f;
+
+    double total_recall = 0.0;
+    size_t num_queries = ground_truth.size();
+
+    for (size_t q=0; q<num_queries; q++) {
+        unordered_set<string> gt_set;
+        size_t actual_N = min(N, ground_truth[q].size());
+        for (size_t i=0; i<actual_N; i++)
+            gt_set.insert(ground_truth[q][i].image_id);
+
+        size_t matches = 0;
+        size_t approx_N = min(N, approx_results[q].size());
+        for (size_t i=0; i<approx_N; i++) {
+            if (gt_set.count(approx_results[q][i].image_id)>0)
+                matches++;
+        }
+
+        if (actual_N > 0) total_recall += static_cast<double>(matches)/actual_N;
+    }
+
+    return static_cast<float>(total_recall / num_queries);
+}
+
+void ExactSearch::print_detailed_metrics(
+    const VectorDatabase& db,
+    const vector<vector<SearchResult>>& ground_truth,
+    const vector<vector<SearchResult>>& approx_results) 
+{
+    float recall5 = compute_recall_at_N(ground_truth, approx_results, 5);
+    float recall10 = compute_recall_at_N(ground_truth, approx_results, 10);
+    float map10 = compute_map10(db, approx_results);
+
+    cout << "\n=== OVERALL METRICS ===" << endl;
+    cout << "Recall@5:  " << recall5 << endl;
+    cout << "Recall@10: " << recall10 << endl;
+    cout << "mAP@10:    " << map10 << endl;
+
+    // Illumination vs Viewpoint
+    vector<vector<SearchResult>> gt_ill, approx_ill;
+    vector<vector<SearchResult>> gt_view, approx_view;
+    VectorDatabase db_ill = db, db_view = db;
+    db_ill.query_images.clear();
+    db_view.query_images.clear();
+
+    for (size_t q=0; q<db.query_images.size(); q++) {
+        string q_id = db.query_images[q].id;
+        // check if sequence is Illumination (starts with 'i_')
+        if (q_id.rfind("i_", 0) == 0 || q_id.find("/i_") != string::npos) {
+            db_ill.query_images.push_back(db.query_images[q]);
+            gt_ill.push_back(ground_truth[q]);
+            approx_ill.push_back(approx_results[q]);
+        } else {
+            db_view.query_images.push_back(db.query_images[q]);
+            gt_view.push_back(ground_truth[q]);
+            approx_view.push_back(approx_results[q]);
+        }
+    }
+
+    if (!approx_ill.empty()) {
+        cout << "\n--- ILLUMINATION SEQUENCES (" << approx_ill.size() << " queries) ---" << endl;
+        cout << "Recall@5:  " << compute_recall_at_N(gt_ill, approx_ill, 5) << endl;
+        cout << "Recall@10: " << compute_recall_at_N(gt_ill, approx_ill, 10) << endl;
+        cout << "mAP@10:    " << compute_map10(db_ill, approx_ill) << endl;
+    }
+
+    if (!approx_view.empty()) {
+        cout << "\n--- VIEWPOINT SEQUENCES (" << approx_view.size() << " queries) ---" << endl;
+        cout << "Recall@5:  " << compute_recall_at_N(gt_view, approx_view, 5) << endl;
+        cout << "Recall@10: " << compute_recall_at_N(gt_view, approx_view, 10) << endl;
+        cout << "mAP@10:    " << compute_map10(db_view, approx_view) << endl;
+    }
+}
 } // namespace image_search
