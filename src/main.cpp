@@ -63,6 +63,10 @@ int main(int argc, char* argv[]) {
         }
     }
 
+    // compute exact search ground truth baseline for recall metrics
+    cout << "Calculating Exact Search Ground Truth..." << endl;
+    vector<vector<image_search::SearchResult>> ground_truth = image_search::ExactSearch::search_all(db, 10);
+
     // route execution based on configured search method
     vector<vector<image_search::SearchResult>> search_results;
     double total_ms = 0.0;
@@ -71,7 +75,7 @@ int main(int argc, char* argv[]) {
         cout << "Running Exact k-NN Search for all queries..." << endl;
         
         auto start_time = chrono::high_resolution_clock::now();
-        search_results = image_search::ExactSearch::search_all(db, 10);
+        search_results = ground_truth;
         auto end_time = chrono::high_resolution_clock::now();
 
         total_ms = chrono::duration<double, milli>(end_time - start_time).count();
@@ -130,13 +134,13 @@ int main(int argc, char* argv[]) {
     } else if (cfg.method == image_search::SearchMethod::IVFPQ) {
     int k_sub = 1 << cfg.ivfpq_nbits; // 2^nbits (π.χ. 2^8 = 256)
 
-    cout << "Building IVFPQ Index (kclusters=" << cfg.ivfpq_kclusters 
-         << ", nprobe=" << cfg.ivfpq_nprobe << ", M=" << cfg.ivfpq_M 
+    cout << "Building IVFPQ Index (kclusters=" << cfg.ivfflat_kclusters 
+         << ", nprobe=" << cfg.ivfflat_nprobe << ", M=" << cfg.ivfpq_M 
          << ", nbits=" << cfg.ivfpq_nbits << " -> k_sub=" << k_sub << ")..." << endl;
 
     int vector_dim = cfg.vocab_size;
     image_search::IVFPQSearch ivfpq(
-        cfg.ivfpq_kclusters, cfg.ivfpq_nprobe, cfg.ivfpq_M, 
+        cfg.ivfflat_kclusters, cfg.ivfflat_nprobe, cfg.ivfpq_M, 
         k_sub, vector_dim, cfg.seed
     );
     ivfpq.build_index(db.database_images);
@@ -156,6 +160,9 @@ int main(int argc, char* argv[]) {
     cout << "Search complete!" << endl;
     cout << "mAP@10: " << map10 << endl;
     cout << "Average Query Time: " << avg_query_ms << " ms/query" << endl;
+
+    // print detailed recall and sequence breakdown metrics
+    image_search::ExactSearch::print_detailed_metrics(db, ground_truth, search_results);
 
     image_search::ExactSearch::write_output_file(cfg.output_file, db, search_results, map10, avg_query_ms);
     cout << "Results successfully saved to " << cfg.output_file << endl;
