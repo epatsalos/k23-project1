@@ -80,6 +80,20 @@ Config Config::parse_args(int argc, char* argv[]) {
         } else if (arg == "-nbits" && i+1 < argc) {
             cfg.ivfpq_nbits = atoi(argv[++i]);
         }
+        // Assignment 2: Geometric verification & RANSAC parameters
+        else if (arg == "-C" && i+1 < argc) {
+            cfg.C = atoi(argv[++i]);
+        } else if (arg == "-rho" && i+1 < argc) {
+            cfg.rho = atof(argv[++i]);
+        } else if (arg == "-tau" && i+1 < argc) {
+            cfg.tau = atof(argv[++i]);
+        } else if (arg == "-T" && i+1 < argc) {
+            cfg.T_max = atoi(argv[++i]);
+        } else if (arg == "-p" && i+1 < argc) {
+            cfg.p = atof(argv[++i]);
+        } else if (arg == "-adaptive" && i+1 < argc) {
+            cfg.adaptive = atoi(argv[++i]);
+        }
     }
 
     return cfg;
@@ -97,7 +111,13 @@ void Config::print() const {
     cout << "MIRFlickr Images (D): " << D << endl;
     cout << "Seed: " << seed << endl;
     cout << "Cache Enabled: " << (use_cache ? "YES" : "NO") << endl;
+    cout << "Candidates (C): " << C << endl;
+    cout << "Lowe Ratio (rho): " << rho << endl;
+    cout << "RANSAC Tau: " << tau << endl;
+    cout << "RANSAC T_max: " << T_max << endl;
+    cout << "RANSAC p: " << p << endl;
+    cout << "RANSAC Adaptive: " << adaptive << endl;
     cout << "---------------------" << endl;
 }
 
-} // image_search namespace 
+} // image_search namespace

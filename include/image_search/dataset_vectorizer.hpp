@@ -10,8 +10,12 @@
 namespace image_search {
 
 struct ImageEntry {
-    std::string id;            // identifier (e.g., "i_ajuntament/1.ppm" or "mir1234.jpg")
+    std::string id;             // identifier (e.g., "i_ajuntament/1.ppm" or "mir1234.jpg")
     std::vector<float> vec;    // Normalized BoVW vector x_I in R^K
+    int width = 0;                                     // image width (for 4-corner error)
+    int height = 0;                                    // image height (for 4-corner error)
+    std::vector<std::pair<double, double>> keypoints;  // (x, y) SIFT coordinates
+    std::vector<std::vector<float>> descriptors;       // Raw 128D SIFT descriptors
 };
 
 struct VectorDatabase {
@@ -21,6 +25,10 @@ struct VectorDatabase {
     // boolean I/O for fast caching
     bool save_to_cache(const std::string& cache_path) const;
     bool load_from_cache(const std::string& cache_path);
+
+    // 2nd cache (BoVW vectors + keypoints + raw 128D SIFT descriptors + image dimensions)
+    bool save_geo_cache(const std::string& cache_path) const;
+    bool load_geo_cache(const std::string& cache_path);
 };
 
 class DatasetVectorizer {
@@ -29,7 +37,8 @@ public:
         const Config& cfg,
         const DatasetSplit& split,
         const SIFTExtractor& extractor,
-        const VocabularyManager& vocab
+        const VocabularyManager& vocab,
+        bool keep_raw_features = false
     );
 };
 

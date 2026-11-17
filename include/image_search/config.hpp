@@ -43,18 +43,27 @@ struct Config {
     int hypercube_probes = 10;
 
     // IVFFlat parameters
-    int ivfflat_kclusters = -1; // if = -1 : ⌈√n⌉
+    int ivfflat_kclusters = -1; // if = -1 : ceil(sqrt(n))
     int ivfflat_nprobe = 5;
 
     // IVFPQ parameters
-    int ivfpq_kclusters = -1;  // if = -1 : ⌈√n⌉
+    int ivfpq_kclusters = -1;  // if = -1 : ceil(sqrt(n))
     int ivfpq_nprobe = 5;
     int ivfpq_M = 16;
     int ivfpq_nbits = 8;
 
-    // parsing arg function
+    // Geometric Verification & RANSAC parameters
+    int C = 50;                // candidate images
+    double rho = 0.8;          // Lowe's ratio threshold
+    double tau = 3.0;          // RANSAC reprojection error threshold (pixels)
+    int T_max = 2000;          // max RANSAC iterations
+    double p = 0.99;           // desired RANSAC confidence probability
+    int adaptive = 1;          // adaptive RANSAC limit (0 or 1)
+
+    // parsing arg functions
     static Config parse_args(int argc, char* argv[]);
+    static Config parse_verify_args(int argc, char* argv[]);
     void print() const;
 };
 
-} // image_search namespace
+} // namespace image_search
