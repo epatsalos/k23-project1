@@ -47,7 +47,7 @@ add_executable(verify
     src/verify_main.cpp
     ${COMMON_SOURCES}
     # src/sift_matcher.cpp
-    # src/homography.cpp
+    src/homography.cpp
     # src/ransac.cpp
 )
 
