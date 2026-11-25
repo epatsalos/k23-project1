@@ -1,5 +1,7 @@
 #include "image_search/sift_matcher.hpp"
+#include <Eigen/Dense>
 #include <limits>
+#include <algorithm>
 
 using namespace std;
 
@@ -18,8 +20,8 @@ float SIFTMatcher::euclidean_dist_sq_128(const vector<float>& a, const vector<fl
 }
 
 // Exhaustive nearest-neighbor SIFT matching with Lowe's Ratio Test
-// accept match (q_i, c_j*) only when its best match distance d1 is much
-// smaller than the second best match distance d2: D1<ρ^2 *D2 (default ρ = 0.8)
+// accept match only when its best match distance d1 is much
+// smaller than the second best match distance d2
 vector<PointMatch> SIFTMatcher::match(
     const ImageEntry& query,
     const ImageEntry& candidate,
@@ -27,30 +29,48 @@ vector<PointMatch> SIFTMatcher::match(
 {
     vector<PointMatch> matches;
 
-    // Lowe's ratio test: at least 2 candidate descriptors to define d1 and d2
-    if (query.descriptors.empty() || candidate.descriptors.size() < 2)
-        return matches;
+    const size_t nQ = query.descriptors.size();
+    const size_t nC = candidate.descriptors.size();
 
-    const double rho_sq = rho*rho;
-    matches.reserve(query.descriptors.size());
+    // Lowe's ratio test needs at least 2 candidate descriptors to define d1 and d2
+    if (nQ == 0 || nC < 2) return matches;
 
-    for (size_t i=0; i < query.descriptors.size(); i++) {
+    // pack descriptors into Eigen matrices Q (nQ x 128) and C (nC x 128)
+    Eigen::MatrixXf Q(nQ, 128);
+    for (size_t i = 0; i < nQ; i++) 
+        Q.row(i) = Eigen::Map<const Eigen::RowVectorXf>(query.descriptors[i].data(), 128);
+
+    Eigen::MatrixXf C(nC, 128);
+    for (size_t j = 0; j < nC; j++) 
+        C.row(j) = Eigen::Map<const Eigen::RowVectorXf>(candidate.descriptors[j].data(), 128);
+
+    // vectorized pairwise squared Euclidean distance matrix
+    Eigen::VectorXf q_norm_sq = Q.rowwise().squaredNorm();
+    Eigen::VectorXf c_norm_sq = C.rowwise().squaredNorm();
+    Eigen::MatrixXf dist_sq = (-2.0f *(Q*C.transpose()));
+    dist_sq.colwise() += q_norm_sq;
+    dist_sq.rowwise() += c_norm_sq.transpose();
+
+    const float rho_sq = static_cast<float>(rho*rho);
+    matches.reserve(nQ);
+
+    for (size_t i = 0; i < nQ; i++) {
         float best_d1_sq = numeric_limits<float>::max();
         float best_d2_sq = numeric_limits<float>::max();
         size_t best_j = 0;
 
-        // scan all descriptors in candidate image I to track top-2 closest neighbors
-        for (size_t j=0; j < candidate.descriptors.size(); j++) {
-            float d_sq = euclidean_dist_sq_128(query.descriptors[i], candidate.descriptors[j]);
+        for (size_t j = 0; j < nC; j++) {
+            float d_sq = max(0.0f, dist_sq(i, j));
             if (d_sq < best_d1_sq) {
                 best_d2_sq = best_d1_sq;
                 best_d1_sq = d_sq;
                 best_j = j;
-            } else if (d_sq < best_d2_sq) best_d2_sq = d_sq;
+            } else if (d_sq < best_d2_sq) 
+                best_d2_sq = d_sq;
         }
 
         // accept match if it passes Lowe's ratio test
-        if (static_cast<double>(best_d1_sq) < rho_sq * static_cast<double>(best_d2_sq)) {
+        if (best_d1_sq < rho_sq * best_d2_sq) {
             matches.push_back({query.keypoints[i], candidate.keypoints[best_j]});
         }
     }
