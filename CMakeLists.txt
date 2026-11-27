@@ -4,6 +4,7 @@ project(image_search LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3 -Wall -Wextra")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3 -march=native -fopenmp")
 
 # Find required packages
 find_package(OpenMP REQUIRED)
@@ -48,7 +49,7 @@ add_executable(verify
     ${COMMON_SOURCES}
     src/sift_matcher.cpp
     src/homography.cpp
-    # src/ransac.cpp
+    src/ransac.cpp
 )
 
 target_link_libraries(verify
