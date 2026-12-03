@@ -1,7 +1,6 @@
 #include "image_search/dataset_vectorizer.hpp"
 #include <iostream>
 #include <filesystem>
-#include <omp.h>
 #include <fstream>
 
 using namespace std;
@@ -19,18 +18,16 @@ VectorDatabase DatasetVectorizer::build_database(
     VectorDatabase db;
     const auto& eval_seqs = split.get_eval_sequences(cfg.eval_set);
     
-    cout<<"Vectorizing HPatches sequences (OpenMP) for eval set: " 
+    cout<<"Vectorizing HPatches sequences for eval set: " 
         << cfg.eval_set<<" ("<<eval_seqs.size()<<" sequences)..."<<endl;
 
     vector<ImageEntry> queries_local;
     vector<ImageEntry> db_hp_local;
 
-    #pragma omp parallel
     {
         vector<ImageEntry> q_thread;
         vector<ImageEntry> db_thread;
 
-        #pragma omp for schedule(dynamic)
         for (size_t i=0; i<eval_seqs.size(); i++) {
             const string& seq = eval_seqs[i];
 
@@ -69,7 +66,6 @@ VectorDatabase DatasetVectorizer::build_database(
             }
         }
 
-        #pragma omp critical
         {
             queries_local.insert(queries_local.end(), 
                                  make_move_iterator(q_thread.begin()), 
@@ -85,7 +81,7 @@ VectorDatabase DatasetVectorizer::build_database(
 
     // MIRFlickr distractors
     if (cfg.D>0 && fs::exists(cfg.mir_path)) {
-        cout<<"Vectorizing up to "<< cfg.D <<" MIRFlickr distractors (OpenMP)..."<<endl;
+        cout<<"Vectorizing up to "<< cfg.D <<" MIRFlickr distractors..."<<endl;
         
         vector<string> mir_paths;
         for (const auto& entry : fs::directory_iterator(cfg.mir_path)) {
@@ -96,10 +92,8 @@ VectorDatabase DatasetVectorizer::build_database(
         }
 
         vector<ImageEntry> mir_entries;
-        #pragma omp parallel
         {
             vector<ImageEntry> thread_entries;
-            #pragma omp for schedule(dynamic)
             for (size_t i=0; i<mir_paths.size(); i++) {
                 auto mir_feat = extractor.extract_with_keypoints(mir_paths[i]);
                 if (!mir_feat.descriptors.empty()) {
@@ -116,7 +110,6 @@ VectorDatabase DatasetVectorizer::build_database(
                 }
             }
 
-            #pragma omp critical
             {
                 mir_entries.insert(mir_entries.end(), 
                                    make_move_iterator(thread_entries.begin()), 

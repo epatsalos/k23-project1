@@ -5,8 +5,6 @@
 #include <limits>
 #include <cmath>
 #include <algorithm>
-#include <omp.h>
-
 
 using namespace std;
 
@@ -30,21 +28,12 @@ void VocabularyManager::train(const Config& cfg, const DatasetSplit& split) {
 
     vector<vector<float>> sampled_descriptors;
 
-    /* 
-     parallel iteration (with OpenMP) of all sequences of the train set
-     to extract the characteristics-keypoints of each image,
-     choose up to S descriptors for each image and
-     convert them to std::vector<float> for the k-means
-    */
-    #pragma omp parallel
     {
         SIFTExtractor extractor;
         vector<vector<float>> thread_sampled;
 
-        // pseudorandom number generator with seed per thread
-        mt19937 rng(cfg.seed + omp_get_thread_num());
-
-        #pragma omp for schedule(dynamic)
+        // pseudorandom number generator
+        mt19937 rng(cfg.seed);
         for (size_t seq_idx=0; seq_idx < split.train_sequences.size(); seq_idx++) {
             const auto& seq = split.train_sequences[seq_idx];
             for (int img_idx=1; img_idx<=6; img_idx++) {
@@ -69,7 +58,7 @@ void VocabularyManager::train(const Config& cfg, const DatasetSplit& split) {
             }
         }
 
-        #pragma omp critical
+        
         {
             sampled_descriptors.insert(sampled_descriptors.end(), 
                                      make_move_iterator(thread_sampled.begin()), 

@@ -4,10 +4,8 @@ project(image_search LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3 -Wall -Wextra")
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3 -march=native -fopenmp")
 
 # Find required packages
-find_package(OpenMP REQUIRED)
 find_package(OpenCV REQUIRED)
 find_package(Eigen3 REQUIRED NO_MODULE)
 
@@ -39,7 +37,6 @@ add_executable(search-hp
 target_link_libraries(search-hp
     PRIVATE
     ${OpenCV_LIBS}
-    OpenMP::OpenMP_CXX
     Eigen3::Eigen
 )
 
@@ -55,6 +52,5 @@ add_executable(verify
 target_link_libraries(verify
     PRIVATE
     ${OpenCV_LIBS}
-    OpenMP::OpenMP_CXX
     Eigen3::Eigen
 )

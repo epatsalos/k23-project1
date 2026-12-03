@@ -259,8 +259,6 @@ int main(int argc, char* argv[]) {
     bool use_adaptive = (cfg.adaptive != 0);
     int completed_queries = 0;
 
-    // parallelize across queries with dynamic scheduling since verification time varies with keypoint count
-    #pragma omp parallel for schedule(dynamic, 1)
     for (size_t q = 0; q < num_queries; ++q) {
         const auto& query_entry = db.query_images[q];
         const auto& cands = initial_candidates[q];
@@ -329,7 +327,6 @@ int main(int argc, char* argv[]) {
         before_lists[q] = move(verified);
         reranked_lists[q] = move(reranked);
 
-        #pragma omp critical
         {
             completed_queries++;
             cout << "  Verified query " << completed_queries << "/" << num_queries
