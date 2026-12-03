@@ -32,6 +32,15 @@ Content-Based Image Retrieval system using SIFT descriptors, Visual Vocabulary (
 - **Efficiency**: Uses squared Euclidean distances to avoid `std::sqrt` calls during k-means assignment and SIFT matching loops, compiled with `-O3` optimizations.
 - **Binary Caching (`-cache`)**: Binary serialization of visual vocabulary, vector databases (`cache/db_*.bin`), and combined BoVW + SIFT keypoint/descriptor databases (`cache/db_geo_*.bin`). Parameter combinations (`eval_set`, `K`, `S`, `D`, `seed`) are encoded into the cache filename for quicker parameter-safe loading during repeated experiments.
 
+## Precomputed Cache
+To avoid recomputing SIFT keypoints and descriptors from scratch when running with `-cache`, download the precomputed cache archive (`cache.tar`, ~2.8 GB) from Google Drive and extract in the project root directory:
+
+- **Download Link**: `https://drive.google.com/file/d/1Ocg4ikDVlX8VtbMht2nI_9sEQVN81M8V/view?usp=sharing`
+
+```bash
+tar -xf cache.tar
+```
+
 ## Build Instructions for Project 1
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
